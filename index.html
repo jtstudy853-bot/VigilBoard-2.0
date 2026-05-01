@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VigilBoard — micro:bit Alerts</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="flash-overlay" id="flashOverlay"></div>
+  <div class="noise"></div>
+
+  <div class="app">
+    <!-- SIDEBAR -->
+    <nav class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-logo" onclick="toggleSidebar()" title="Toggle sidebar">
+          <svg viewBox="0 0 24 24" fill="none">
+            <rect x="3" y="3" width="8" height="8" rx="2" fill="currentColor" opacity="0.9"/>
+            <rect x="13" y="3" width="8" height="8" rx="2" fill="currentColor" opacity="0.6"/>
+            <rect x="3" y="13" width="8" height="8" rx="2" fill="currentColor" opacity="0.6"/>
+            <rect x="13" y="13" width="8" height="8" rx="2" fill="currentColor" opacity="0.9"/>
+          </svg>
+        </div>
+        <div class="sidebar-brand">
+          <div class="sidebar-brand-name">Vigil<span>Board</span></div>
+          <div class="sidebar-brand-sub">MICRO:BIT ALERT v2.0</div>
+        </div>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-section-label">Monitor</div>
+        <div class="nav-item active" data-page="dashboard" onclick="switchPage('dashboard',this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span class="nav-label">Dashboard</span>
+          <span class="nav-badge" id="navBadge"></span>
+        </div>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-section-label">Connection</div>
+        <div class="nav-item" data-page="bluetooth" onclick="switchPage('bluetooth',this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"/></svg>
+          <span class="nav-label">Bluetooth</span>
+          <span class="bt-status-dot" id="sidebarBtDot"></span>
+        </div>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-section-label">Sources</div>
+        <div class="nav-item" data-page="sources" onclick="switchPage('sources',this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4h16v12H7l-3 3z"/></svg>
+          <span class="nav-label">Sources</span>
+        </div>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-section-label">Configure</div>
+        <div class="nav-item" data-page="settings" onclick="switchPage('settings',this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span class="nav-label">Settings</span>
+        </div>
+      </div>
+
+      <div class="sidebar-bottom">
+        <div class="conn-indicator" id="connIndicator">
+          <div class="conn-dot" id="connDot"></div>
+          <div class="conn-info">
+            <span class="conn-label" id="connLabel">No Device</span>
+            <span class="conn-sub" id="connSub">Bluetooth offline</span>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- MAIN -->
+    <div class="main" id="main">
+      <div class="topbar">
+        <button class="mob-menu-btn" onclick="toggleSidebar()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div class="topbar-left">
+          <div class="page-title" id="pageTitle">Dashboard</div>
+          <div class="page-sub" id="pageSub">PHONE ALERTS → MICRO:BIT</div>
+        </div>
+        <div class="topbar-right">
+          <div class="chip" id="btChip">
+            <span class="chip-dot" id="btChipDot"></span>
+            <span id="btChipLabel">NO DEVICE</span>
+          </div>
+          <div class="clock" id="clock">--:--:--</div>
+        </div>
+      </div>
+
+      <div class="content">
+
+        <!-- DASHBOARD PAGE -->
+        <div class="page active" id="page-dashboard">
+          <div class="stat-row">
+            <div class="stat-card grad-blue">
+              <div class="stat-label">Events Today</div>
+              <div class="stat-value" id="totalAlerts">0</div>
+              <div class="stat-sub">Detected alerts</div>
+            </div>
+            <div class="stat-card grad-rose">
+              <div class="stat-label">Unread</div>
+              <div class="stat-value" id="unreadAlerts">0</div>
+              <div class="stat-sub">Need attention</div>
+            </div>
+            <div class="stat-card grad-violet">
+              <div class="stat-label">Bluetooth</div>
+              <div class="stat-value" id="critAlerts">0</div>
+              <div class="stat-sub">Connected devices</div>
+            </div>
+          </div>
+
+          <div class="g2">
+            <div class="card">
+              <div class="card-hd">
+                <div class="card-title">Live Alert Feed</div>
+                <button class="card-action" onclick="clearAlerts()">Clear All</button>
+              </div>
+              <div class="alert-list" id="alertList"></div>
+            </div>
+            <div class="col-gap">
+              <div class="card">
+                <div class="card-hd">
+                  <div class="card-title">micro:bit Status</div>
+                  <button class="card-action" onclick="testFlash()">Test Flash</button>
+                </div>
+                <div class="led-grid micro-grid" id="ledMatrix"></div>
+              </div>
+              <div class="card">
+                <div class="card-hd"><div class="card-title">Activity — Last Hour</div></div>
+                <div class="mini-chart" id="miniChart"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- BLUETOOTH PAGE -->
+        <div class="page" id="page-bluetooth">
+          <div class="g2">
+            <div class="col-gap">
+              <div class="bt-status-card" id="btStatusCard">
+                <div class="bt-icon-wrap" id="btIconWrap">
+                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"/></svg>
+                </div>
+                <div class="bt-state-text">
+                  <div class="bt-state-title" id="btStateTitle">No Device Connected</div>
+                  <div class="bt-state-sub" id="btStateSub">Scan to find your micro:bit</div>
+                </div>
+                <div class="bt-actions">
+                  <button class="btn btn-primary" id="btScanBtn" onclick="btScan()">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+                    Scan for Devices
+                  </button>
+                  <button class="btn btn-danger btn-sm" id="btDisconnectBtn" onclick="btDisconnect()" style="display:none">Disconnect</button>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-hd"><div class="card-title">Available Devices</div></div>
+                <div class="bt-device-list" id="btDeviceList">
+                  <div class="empty"><div class="ei">📡</div><p>No devices found. Click Scan.</p></div>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-hd"><div class="card-title">Connection Info</div></div>
+                <div class="kv"><span>UART Service</span><span class="mono-val">6E400001-…</span></div>
+                <div class="kv"><span>RX Characteristic</span><span class="mono-val">6E400002-…</span></div>
+                <div class="kv"><span>TX Characteristic</span><span class="mono-val">6E400003-…</span></div>
+                <div class="kv"><span>Protocol</span><span class="mono-val">TYPE:URGENCY\n</span></div>
+                <div class="kv"><span>Status</span><span id="btInfoStatus" class="mono-val" style="color:var(--red)">Disconnected</span></div>
+                <div class="kv"><span>Auto-Reconnect</span><span id="btReconnectStatus" class="mono-val" style="color:var(--muted)">Idle</span></div>
+              </div>
+            </div>
+
+            <div class="col-gap">
+              <div class="card">
+                <div class="card-hd"><div class="card-title">Send Test Commands</div></div>
+                <div class="bt-cmd-grid">
+                  <button class="cmd-btn" onclick="sendCmd('CALL:HIGH')"><span class="ci">📞</span><span>Call</span></button>
+                  <button class="cmd-btn" onclick="sendCmd('MSG:MED')"><span class="ci">💬</span><span>Message</span></button>
+                  <button class="cmd-btn" onclick="sendCmd('EMAIL:LOW')"><span class="ci">✉️</span><span>Email</span></button>
+                  <button class="cmd-btn" onclick="sendCmd('NOTIF:LOW')"><span class="ci">🔔</span><span>Notif</span></button>
+                  <button class="cmd-btn" onclick="sendCmd('TEST:ALL')"><span class="ci">✅</span><span>Test LEDs</span></button>
+                  <button class="cmd-btn" onclick="sendCmd('FIND:BIT')"><span class="ci">📶</span><span>Find bit</span></button>
+                </div>
+                <div id="btCmdNote" class="cmd-note">Connect a device to send commands.</div>
+              </div>
+
+              <div class="card">
+                <div class="card-hd">
+                  <div class="card-title">Serial Log</div>
+                  <button class="card-action" onclick="clearLog()">Clear</button>
+                </div>
+                <div class="bt-log" id="btLog">
+                  <div class="log-line info"><span class="log-time">--:--:--</span>VigilBoard ready. Waiting for Bluetooth…</div>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-hd"><div class="card-title">Custom Command</div></div>
+                <div class="custom-cmd-row">
+                  <input class="tm-input" id="customCmd" placeholder="CALL:HIGH:PHONE" />
+                  <button class="btn btn-primary btn-sm" onclick="sendCustomCmd()">Send</button>
+                </div>
+                <div class="input-hint">Format: TYPE:URGENCY — e.g. EMAIL:LOW</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SOURCES PAGE -->
+        <div class="page" id="page-sources">
+          <div class="g2">
+            <div class="card">
+              <div class="card-hd"><div class="card-title">Google Gmail</div></div>
+              <div class="gmail-connect-area">
+                <button class="btn btn-primary" id="googleSignInBtn">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+                  Sign in with Google
+                </button>
+                <button class="btn btn-danger" id="googleSignOutBtn" style="display:none">Disconnect Gmail</button>
+                <div class="gmail-meta-row">
+                  <span class="gmail-status-badge" id="gmailStatusBadge">Not connected</span>
+                  <span class="mono-val" id="connectedEmail">—</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-hd">
+                <div class="card-title">Live Gmail Feed</div>
+                <div style="display:flex;gap:8px">
+                  <button class="card-action" onclick="fetchGmail()">Refresh</button>
+                  <button class="card-action" onclick="clearGmailFeed()">Clear</button>
+                </div>
+              </div>
+              <div id="gmailFeed" class="alert-list">
+                <div class="empty"><div class="ei">📭</div><p>No emails loaded</p></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SETTINGS PAGE -->
+        <div class="page" id="page-settings">
+          <div class="g2">
+            <div class="card">
+              <div class="set-title">Alert Behaviour</div>
+              <div class="set-row">
+                <div class="set-icon">📞</div>
+                <div class="set-info">
+                  <div class="set-name">Incoming Calls</div>
+                  <div class="set-desc">Flash red · High urgency</div>
+                </div>
+                <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+              </div>
+              <div class="set-row">
+                <div class="set-icon">💬</div>
+                <div class="set-info">
+                  <div class="set-name">Messages</div>
+                  <div class="set-desc">Flash violet · Medium urgency</div>
+                </div>
+                <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+              </div>
+              <div class="set-row">
+                <div class="set-icon">✉️</div>
+                <div class="set-info">
+                  <div class="set-name">Email</div>
+                  <div class="set-desc">Flash blue · Low urgency</div>
+                </div>
+                <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+              </div>
+              <div class="set-row">
+                <div class="set-icon">🔔</div>
+                <div class="set-info">
+                  <div class="set-name">Notifications</div>
+                  <div class="set-desc">Flash blue · Low urgency</div>
+                </div>
+                <div class="toggle" onclick="this.classList.toggle('on')"></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="set-title">Device</div>
+              <div class="set-row">
+                <div class="set-icon">📡</div>
+                <div class="set-info">
+                  <div class="set-name">Bluetooth Device</div>
+                  <div class="set-desc" id="settingsBtStatus">No device connected</div>
+                </div>
+                <button class="btn btn-ghost btn-sm" onclick="switchPage('bluetooth',document.querySelector('[data-page=bluetooth]'))">Configure</button>
+              </div>
+              <div class="set-row">
+                <div class="set-icon">🔁</div>
+                <div class="set-info">
+                  <div class="set-name">Auto-Reconnect</div>
+                  <div class="set-desc">Retry on unexpected disconnect</div>
+                </div>
+                <div class="toggle on" id="autoReconnectToggle" onclick="this.classList.toggle('on')"></div>
+              </div>
+              <div class="set-row">
+                <div class="set-icon">🗑</div>
+                <div class="set-info">
+                  <div class="set-name">Reset All Settings</div>
+                  <div class="set-desc">Restore defaults</div>
+                </div>
+                <button class="btn btn-danger btn-sm" onclick="resetSettings()">Reset</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ALERT MODAL -->
+  <div class="modal-overlay" id="alertModal" onclick="modalClose(event)">
+    <div class="modal">
+      <div class="modal-hd">
+        <div class="modal-icon" id="mIcon">🔔</div>
+        <div>
+          <div class="modal-title" id="mTitle">Alert</div>
+          <div class="modal-sub" id="mSub">—</div>
+        </div>
+        <button class="modal-close" onclick="modalClose()">✕</button>
+      </div>
+      <div class="modal-body" id="mBody"></div>
+      <div class="modal-ft">
+        <button class="btn btn-ghost" onclick="modalClose()">Dismiss</button>
+        <button class="btn btn-primary" onclick="modalAck()">Acknowledge</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js" defer></script>
+</body>
+</html>
